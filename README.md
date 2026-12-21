@@ -1,6 +1,6 @@
-# Swim Tap Race — Vercel edition
+# Christmas Sleigh Race
 
-A tiny real-time multiplayer race for a wellbeing presentation.
+A real-time multiplayer Christmas game. Choose a Christmas character and tap to drive their reindeer-drawn sleigh along the snowy North Pole course.
 
 ## Deploy to Vercel
 
@@ -12,7 +12,7 @@ A tiny real-time multiplayer race for a wellbeing presentation.
 6. Under **Settings → Environment Variables**, ensure `REDIS_URL` is set for **Production** to the database's Redis connection URL (`rediss://…`). The integration may add this automatically. Use the Redis URL, not the REST API URL/token, and keep it server-side.
 7. Add a private `MASTER_CODE` (any non-empty word or phrase, up to 256 characters) to Production. This authorizes lobby creation; each presenter chooses a separate session key for their lobby. Keep both codes out of URLs and client code. Set `ALLOWED_ORIGINS=https://swim-tap.vercel.app` for this site (change it if you use another domain). Multiple exact origins can be comma-separated, without trailing slashes. Vercel's generated deployment/branch domains are also allowed automatically when its system variables are available.
 8. Make sure **Fluid Compute** is enabled, then deploy (or redeploy after adding environment variables).
-9. Open the production `/race` page, enter the master code, and choose a session key. Scan the lobby QR code on a phone and join. The presenter should list the swimmer immediately. Check Start, tapping, Reset, and Clear players from a second device.
+9. Open the production `/race` page, enter the master code, and choose a session key. Scan the lobby QR code on a phone and join. The presenter should list the racer immediately. Check Start, tapping, Reset, and Clear players from a second device.
 
 Do not paste Redis credentials into source files or commit them. Preview deployments need their own `REDIS_URL` environment setting if you want to test them. Production and preview use separate room keys by default.
 
@@ -87,12 +87,12 @@ Use HTTPS/WSS for the deployed event. Local HTTP is intended for a trusted devel
 
 ## Race movement and reconnects
 
-Tap batches retain their server-received timestamps, apply the cooldown to those timestamps, and process at most three taps per update. Display transitions smooth delayed updates. Disconnecting keeps a player's lane, progress, and final result. Leaving in the lobby removes the player; during a race the participant stays on the board until the presenter clears players. Use **Clear players** between simulation runs to remove retained test swimmers.
+Tap batches retain their server-received timestamps, apply the cooldown to those timestamps, and process at most three taps per update. Display transitions smooth delayed updates. Disconnecting keeps a player's lane, progress, and final result. Leaving in the lobby removes the player; during a race the participant stays on the board until the presenter clears players. Use **Clear players** between simulation runs to remove retained test racers.
 
 Local static serving is restricted to built pages and assets inside `dist`; rebuild with `npm run build` after client changes. Presenter authentication survives socket reconnects in page memory.
 
 ## Client structure
 
-`src/PlayerApp.svelte` and `src/PresenterApp.svelte` coordinate race state and connections. Reusable UI lives in `src/components`: joining, character selection, pool lanes, race board, QR code, presenter controls, boosts, and the results dialog. Component layout styles are scoped to their Svelte files. `src/styles` contains shared design tokens, base styles, and SVG sprite animations. Vite bundles these styles once; the HTML pages only load their app entry points.
+`src/PlayerApp.svelte` and `src/PresenterApp.svelte` coordinate race state and connections. Reusable UI lives in `src/components`: joining, character selection, snowy race lanes, race board, QR code, presenter controls, boosts, and the results dialog. Component layout styles are scoped to their Svelte files. `src/styles` contains shared design tokens, and base styles. Vite bundles these styles once; the HTML pages only load their app entry points.
 
-Each character sprite has its own readable file in `src/swimmers`. `src/swimmers/index.js` registers the sprites; the root `swimmers.js` shares character identifiers and validation with the backend. The obsolete vanilla page scripts and DOM-based results renderer have been removed.
+The picker, race lanes, and results share `PixelSprite.svelte`, which draws 32-pixel tiles from the Christmas sprite sheet. The root `swimmers.js` maps legacy character IDs to Christmas racers so saved selections and lobbies still load.

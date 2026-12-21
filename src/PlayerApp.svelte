@@ -1,13 +1,15 @@
 <script>
+  import { randomHex } from "./random-hex.js";
   import { motionDuration } from "./swimmer-motion.js";
   import { onMount } from "svelte";
-  import { normalizeSwimmer } from "../swimmers.js";
+  import { racerFor } from "../swimmers.js";
+  import LobbyLayout from "./components/LobbyLayout.svelte";
   import JoinCard from "./components/JoinCard.svelte";
   import PlayerRaceCard from "./components/PlayerRaceCard.svelte";
 
-  const playerId = sessionStorage.getItem("swim-player-id") || crypto.randomUUID();
+  const playerId = sessionStorage.getItem("swim-player-id") || randomHex(16);
   sessionStorage.setItem("swim-player-id", playerId);
-  const playerToken = sessionStorage.getItem("swim-player-token") || crypto.randomUUID();
+  const playerToken = sessionStorage.getItem("swim-player-token") || randomHex(16);
   sessionStorage.setItem("swim-player-token", playerToken);
 
   let ws;
@@ -19,14 +21,13 @@
   let joinError = "";
   let hint = "Wait for the presenter to start the race.";
   let raceStatus = "Waiting…";
-  let selectedSwimmer = normalizeSwimmer(sessionStorage.getItem("swim-character"));
+  let selectedSwimmer = racerFor(sessionStorage.getItem("swim-character")).id;
   let race = null;
   let myPlayer = null;
   let countdownValue = null;
   let lastDistance = 0;
   let motionMs = 0;
-  let moving = false;
-  let strokeTimer;
+  let driveCue = 0;
   let boost = null;
   let connected = false;
   let players = [];
@@ -44,7 +45,7 @@
   function claimBoost() {
     if (connected && myId && race?.state === "racing" && boost && !boost.used && Date.now() >= boost.opensAt && Date.now() < boost.expiresAt && send("boost", { boostId: boost.id })) {
       boost = { ...boost, used: true };
-      animateStroke();
+      driveCue++;
     }
   }
 
@@ -61,6 +62,10 @@
       return true;
     }
     return false;
+  }
+
+  function sendJoin() {
+    return send("join", { playerId, playerToken, name: joinedName, swimmer: racerFor(selectedSwimmer).wireId });
   }
 
   function stopCountdown() {
@@ -80,10 +85,8 @@
     countdownTimer = setInterval(tick, 100);
   }
 
-  function animateStroke() {
-    moving = true;
-    clearTimeout(strokeTimer);
-    strokeTimer = setTimeout(() => { moving = false; }, 420);
+  function tap() {
+    if (race?.state === "racing" && send("tap")) driveCue++;
   }
 
   function handleGameState(message) {
@@ -94,15 +97,12 @@
     if (!myPlayer) {
       myId = null;
       joinedName = "";
+      driveCue = 0;
       hint = "Join the next race.";
       return;
     }
 
-    if (race.state === "racing" && myPlayer.distance > lastDistance) animateStroke();
-    if (race.state !== "racing") {
-      clearTimeout(strokeTimer);
-      moving = false;
-    }
+    if (race.state === "lobby" || race.state === "countdown") driveCue = 0;
     if (lastDistance !== myPlayer.distance || race.state !== "racing") motionMs = motionDuration(lastDistance, myPlayer.distance, race.state === "racing");
     lastDistance = myPlayer.distance;
 
@@ -121,7 +121,7 @@
     } else {
       stopCountdown();
       raceStatus = race.winnerId === myId ? "YOU WIN!" : "Finished";
-      hint = race.winnerId === myId ? "Lane legend!" : "Race over — nice swimming.";
+      hint = race.winnerId === myId ? "First across the finish!" : "You can see your place on the scoreboard.";
     }
   }
 
@@ -130,7 +130,7 @@
     ws = new WebSocket(wsUrl());
     ws.addEventListener("open", () => {
       connected = true;
-      if (joinedName) send("join", { playerId, playerToken, name: joinedName, swimmer: selectedSwimmer });
+      if (joinedName) sendJoin();
     });
     ws.addEventListener("message", (event) => {
       let message;
@@ -160,15 +160,17 @@
     });
   }
 
-  function join() {
+  function join(character) {
     joinError = "";
+    selectedSwimmer = racerFor(character ?? selectedSwimmer).id;
+    sessionStorage.setItem("swim-character", selectedSwimmer);
     joinedName = name.trim();
     sessionStorage.setItem("swim-player-name", joinedName);
     if (!joinedName) {
       joinError = "Enter a name first.";
       return;
     }
-    if (!send("join", { playerId, playerToken, name: joinedName, swimmer: selectedSwimmer })) {
+    if (!sendJoin()) {
       joinError = "Connecting… try again in a moment.";
     }
   }
@@ -182,6 +184,7 @@
     sessionStorage.removeItem("swim-player-name");
     myPlayer = null;
     lastDistance = 0;
+    driveCue = 0;
     hint = "Join the next race.";
   }
 
@@ -191,35 +194,39 @@
     return () => {
       clearTimeout(reconnectTimer);
       clearInterval(countdownTimer);
-      clearTimeout(strokeTimer);
       ws?.close();
     };
   });
 </script>
 
-<main class="player-shell">
-  {#if !room}
-    <section class="card lobby-notice">
-      <h1>Swim Tap Race</h1>
-      <p>please enter lobby code or scan QR provided by your host</p>
-      <form on:submit|preventDefault={openLobby}>
-        <label for="lobby-code">Lobby code</label>
-        <input id="lobby-code" name="room" bind:value={lobbyCode} placeholder="Enter lobby code" autocomplete="off" autocapitalize="none" spellcheck="false" required />
-        <button class="primary" type="submit" disabled={!lobbyCode.trim()}>Continue</button>
-      </form>
-    </section>
-  {:else if !myId}
-    <JoinCard bind:name bind:selected={selectedSwimmer} error={joinError} onJoin={join} />
+<main class="player-shell" class:in-race={myId}>
+  {#if !myId}
+    <LobbyLayout>
+      {#if !room}
+        <section class="lobby-notice" aria-labelledby="lobby-title">
+          <div class="eyebrow"><span aria-hidden="true">❄</span> MULTIPLAYER TAP RACE</div>
+          <h1 id="lobby-title" class="display-title">Christmas<br />Sleigh Race</h1>
+          <p>Enter your lobby code or scan the QR code from your host.</p>
+          <form on:submit|preventDefault={openLobby}>
+            <label for="lobby-code">Lobby code</label>
+            <input id="lobby-code" name="room" bind:value={lobbyCode} placeholder="Enter lobby code" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+            <button class="primary" type="submit" disabled={!lobbyCode.trim()}>Continue</button>
+          </form>
+        </section>
+      {:else}
+        <JoinCard bind:name selected={selectedSwimmer} error={joinError} onJoin={join} />
+      {/if}
+    </LobbyLayout>
   {:else}
-    <PlayerRaceCard name={joinedName} status={raceStatus} {hint} countdown={countdownValue} player={myPlayer} {race} {players} {myId} {moving} {motionMs} {boost} {connected}
-      onTap={() => send('tap')} onBoost={claimBoost} onLeave={resetPlayer} />
+    <PlayerRaceCard name={joinedName} status={raceStatus} {hint} countdown={countdownValue} player={myPlayer} {race} {players} {myId} {driveCue} {motionMs} {boost} {connected}
+      onTap={tap} onBoost={claimBoost} onLeave={resetPlayer} />
   {/if}
 </main>
 
 <style>
-  .player-shell { width: min(100%, 460px); }
-  .lobby-notice { text-align: center; }
-  .lobby-notice h1 { margin: 8px 0; font-size: 34px; }
-  .lobby-notice p { color: var(--muted); line-height: 1.45; }
-  .lobby-notice form { display: grid; gap: var(--space-3); margin-top: 22px; text-align: left; }
+  .player-shell { width: min(100%, 1100px); }
+  .player-shell.in-race { max-width: 470px; }
+  .lobby-notice .display-title { font-size: clamp(39px, 4.7vw, 62px); }
+  .lobby-notice p { color: var(--muted); line-height: 1.5; margin: 14px 0 0; }
+  .lobby-notice form { display: grid; gap: var(--space-3); margin-top: 24px; }
 </style>

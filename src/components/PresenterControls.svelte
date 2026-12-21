@@ -22,7 +22,7 @@
     <div class="presenter-actions">
       <button class="primary" type="button" disabled={startDisabled} on:click={() => onCommand('presenter:start')}>Start race</button>
       <button type="button" on:click={() => onCommand('presenter:reset')}>Reset</button>
-      <button type="button" on:click={() => confirm('Remove all swimmers from the lobby?') && onCommand('presenter:clear')}>Clear players</button>
+      <button type="button" on:click={() => confirm('Remove all racers from the lobby?') && onCommand('presenter:clear')}>Clear players</button>
     </div>
   {/if}
 </div>

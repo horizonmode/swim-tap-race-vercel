@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
-const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".png": "image/png" };
 const handleRequest = async (req, res) => {
   if (req.url === "/api/join-info") {
     const addresses = [...new Set(Object.values(networkInterfaces()).flat()
@@ -38,4 +38,4 @@ const useRedis = process.env.USE_REDIS_LOCALLY === "true";
 const localLobbyRegistry = new Map();
 const createLocalStore = room => createMemoryStore(room, localLobbyRegistry);
 const server = createRaceServer(useRedis ? undefined : createLocalStore, handleRequest, { allowedOrigins }).server;
-server.listen(PORT, () => console.log(`Swim Tap Race: http://localhost:${PORT}  Presenter: http://localhost:${PORT}/race`));
+server.listen(PORT, () => console.log(`Christmas Sleigh Race: http://localhost:${PORT}  Presenter: http://localhost:${PORT}/race`));

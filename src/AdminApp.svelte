@@ -48,7 +48,7 @@
 
 <main class="admin-shell">
   <header>
-    <div><div class="eyebrow">SWIM TAP RACE · ADMIN</div><h1>Lobby control</h1><p>Monitor every session from one place.</p></div>
+    <div><div class="eyebrow">CHRISTMAS SLEIGH RACE · ADMIN</div><h1>Lobby control</h1><p>Monitor every session from one place.</p></div>
     <a class="create-link" href="/race"><span aria-hidden="true">＋</span> Create lobby</a>
   </header>
   {#if !authorized}
@@ -64,7 +64,7 @@
     <section class="metrics" aria-label="Lobby summary">
       <article><span>Total lobbies</span><strong>{lobbies.length}</strong></article>
       <article><span>Live now</span><strong>{activeCount}</strong></article>
-      <article><span>Swimmers</span><strong>{playerCount}</strong></article>
+      <article><span>Racers</span><strong>{playerCount}</strong></article>
     </section>
     <section class="lobby-panel">
       <div class="toolbar"><div><h2>Lobby history</h2><p>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Loading…'}</p></div><button type="button" on:click={refresh}>↻ Refresh</button></div>
@@ -74,9 +74,9 @@
         {/each}
       </div>
       {#if lobbies.length}
-        <div class="table-wrap"><table><thead><tr><th>Lobby</th><th>Status</th><th>Swimmers</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        <div class="table-wrap"><table><thead><tr><th>Lobby</th><th>Status</th><th>Racers</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
           {#each filteredLobbies as lobby}
-            <tr><td data-label="Lobby"><strong>{lobby.name}</strong><small>{lobby.id}</small></td><td data-label="Status"><span class="status status-{lobby.status}"><i></i>{lobby.status}</span></td><td data-label="Swimmers"><strong>{lobby.players}</strong></td><td data-label="Created">{new Date(lobby.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td><td><a class="open-link" href={`/race?room=${encodeURIComponent(lobby.id)}`}>Open lobby <span aria-hidden="true">→</span></a></td></tr>
+            <tr><td data-label="Lobby"><strong>{lobby.name}</strong><small>{lobby.id}</small></td><td data-label="Status"><span class="status status-{lobby.status}"><i></i>{lobby.status}</span></td><td data-label="Racers"><strong>{lobby.players}</strong></td><td data-label="Created">{new Date(lobby.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td><td><a class="open-link" href={`/race?room=${encodeURIComponent(lobby.id)}`}>Open lobby <span aria-hidden="true">→</span></a></td></tr>
           {/each}
           {#if !filteredLobbies.length}<tr><td colspan="5" class="empty">No lobbies match this filter.</td></tr>{/if}
         </tbody></table></div>

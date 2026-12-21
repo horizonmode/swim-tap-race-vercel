@@ -1,39 +1,21 @@
-// Character identifiers shared by the server and picker; sprite assets stay client-side.
-export const swimmerOptions = [
-  {
-    "id": "human",
-    "name": "Man"
-  },
-  {
-    "id": "woman",
-    "name": "Woman"
-  },
-  {
-    "id": "esme",
-    "name": "Esme"
-  },
-  {
-    "id": "cat",
-    "name": "Cat"
-  },
-  {
-    "id": "cat-bw",
-    "name": "Cat 2"
-  },
-  {
-    "id": "dog",
-    "name": "Dog"
-  },
-  {
-    "id": "frog",
-    "name": "Frog"
-  },
-  {
-    "id": "duck",
-    "name": "Duck"
-  }
+export const racerOptions = [
+  { id: "santa", wireId: "human", name: "Santa" },
+  { id: "elf", wireId: "woman", name: "Elf" },
+  { id: "grinch", wireId: "frog", name: "Grinch" },
+  { id: "polar-bear", wireId: "cat-bw", name: "Polar Bear" },
+  { id: "reindeer", wireId: "cat", name: "Reindeer" },
+  { id: "evil-santa", wireId: "esme", name: "Evil Santa" },
+  { id: "kevin", wireId: "duck", name: "Kevin McCallister" }
 ];
 
+// An older server can serve a new client while its existing lobbies are still open.
+const legacyRacers = new Map(racerOptions.map(racer => [racer.wireId, racer.id]));
+legacyRacers.set("dog", "reindeer");
+
 export function normalizeSwimmer(value) {
-  return swimmerOptions.some(option => option.id === value) ? value : "human";
+  return legacyRacers.has(value) || racerOptions.some(option => option.id === value) ? value : "human";
+}
+
+export function racerFor(value) {
+  return racerOptions.find(option => option.id === (legacyRacers.get(value) ?? value)) ?? racerOptions[0];
 }
